@@ -1,0 +1,409 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Dark Wast Time Game Responsive Fix 2</title>
+    <style>
+        /* CSS Variablen */
+        :root {
+            --bg-color: #121212;
+            --card-bg: #1e1e1e;
+            --button-color: #bb86fc;
+            --ball-color: #03dac6;
+            --text-color: #e0e0e0;
+            --shadow: 0 4px 20px rgba(0, 0, 0, 0.5);
+            --button-center-x: 50vw;
+            --button-center-y: 50vh;
+            --orbit-radius: 100px;
+            --scoreboard-width: 250px;
+        }
+
+        body {
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            height: 100vh;
+            margin: 0;
+            background-color: var(--bg-color);
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            color: var(--text-color);
+            overflow: hidden;
+            position: relative;
+        }
+        
+        .main-content {
+            text-align: center;
+            position: relative;
+            z-index: 10;
+            width: 100%;
+            max-width: 500px; /* Standard Max-Breite auf Desktop */
+            padding: 0 20px;
+            box-sizing: border-box;
+        }
+
+        #wastTimeButton {
+            width: 100%; /* Passt sich an main-content Breite an */
+            height: 80px;
+            border-radius: 40px;
+            background-color: var(--button-color);
+            color: var(--card-bg);
+            border: none;
+            cursor: pointer;
+            font-size: 1.5em;
+            font-weight: bold;
+            box-shadow: var(--shadow);
+            transition: transform 0.1s, box-shadow 0.1s;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+        }
+
+        /* AUF MOBILGERÄTEN: Button wird kleiner */
+        @media (max-width: 600px) {
+            .main-content {
+                max-width: 300px; /* Reduziert die Breite auf Handys */
+            }
+             #wastTimeButton {
+                height: 60px; /* Etwas flacherer Button auf Handy */
+                font-size: 1.2em;
+            }
+        }
+
+        #wastTimeButton:active {
+            transform: scale(0.95);
+        }
+
+        #timerDisplay {
+            position: absolute;
+            top: -60px;
+            left: 50%;
+            transform: translateX(-50%);
+            font-size: 2em;
+            font-weight: bold;
+            color: var(--ball-color);
+            opacity: 0;
+            transition: opacity 0.3s;
+            text-shadow: 0 0 5px rgba(3, 218, 198, 0.5);
+        }
+
+        #timerDisplay.active {
+            opacity: 1;
+        }
+
+        /* Fliegender Ball */
+        .ball {
+            position: fixed; 
+            width: 20px;
+            height: 20px;
+            background-color: var(--ball-color);
+            border-radius: 50%;
+            pointer-events: none;
+            opacity: 0;
+            z-index: 5;
+            box-shadow: 0 0 10px var(--ball-color);
+            top: calc(var(--button-center-y) - 10px); 
+            left: calc(var(--button-center-x) - 10px);
+            transform-origin: center center;
+            animation: flyAroundButton 1.5s infinite linear;
+        }
+
+        .ball.animate {
+            opacity: 1;
+        }
+
+        @keyframes flyAroundButton {
+            /* Der Orbit-Radius wird durch JS dynamisch gesetzt */
+            0% { transform: rotate(0deg) translateX(var(--orbit-radius)) rotate(0deg); }
+            100% { transform: rotate(360deg) translateX(var(--orbit-radius)) rotate(-360deg); }
+        }
+
+        /* Scoreboard */
+        .scoreboard-sidebar {
+            position: fixed;
+            right: calc(-1 * var(--scoreboard-width));
+            top: 0;
+            height: 100%;
+            width: var(--scoreboard-width);
+            background: var(--card-bg);
+            box-shadow: -5px 0 15px rgba(0, 0, 0, 0.5);
+            transition: right 0.5s ease-out;
+            padding: 20px;
+            box-sizing: border-box;
+            z-index: 20;
+            display: flex;
+            flex-direction: column;
+        }
+
+        .scoreboard-sidebar.open {
+            right: 0;
+        }
+
+        #scoreList {
+            list-style-type: none;
+            padding: 0;
+            margin: 20px 0 0 0;
+            overflow-y: auto; 
+            flex-grow: 1;
+        }
+        
+        /* Mobile Anpassung des Scoreboards (kleineres Fenster oben rechts) */
+        @media (max-width: 600px) {
+            .scoreboard-sidebar {
+                top: 60px; 
+                right: -300px;
+                height: auto;
+                max-height: 70vh; 
+                width: 250px;
+                border-radius: 10px;
+                box-shadow: var(--shadow);
+                transition: right 0.5s ease-out;
+            }
+
+            .scoreboard-sidebar.open {
+                right: 10px;
+            }
+        }
+        
+        #scoreList li {
+            padding: 10px 0;
+            border-bottom: 1px solid #333;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+        
+        #scoreList li:last-child {
+            border-bottom: none;
+        }
+
+        /* Umschalt-Knopf für das Scoreboard */
+        #toggleScoreboard {
+            position: fixed;
+            right: 10px;
+            top: 10px;
+            background: var(--ball-color);
+            border: none;
+            padding: 10px 15px; 
+            border-radius: 10px;
+            color: var(--card-bg);
+            cursor: pointer;
+            z-index: 25;
+            font-weight: bold;
+            box-shadow: var(--shadow);
+        }
+
+        /* Hilfe-Button oben links */
+        #helpButton {
+            position: fixed;
+            left: 10px;
+            top: 10px;
+            width: 40px;
+            height: 40px;
+            border-radius: 50%;
+            background: var(--button-color);
+            color: var(--card-bg);
+            border: none;
+            cursor: pointer;
+            font-size: 1.5em;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            z-index: 25;
+            box-shadow: var(--shadow);
+            transition: transform 0.2s;
+        }
+
+        /* Hilfe-Overlay Styles */
+        .help-overlay {
+            /* ... (wie zuvor) ... */
+            position: fixed; top: 0; left: 0; width: 100%; height: 100%;
+            background: rgba(0, 0, 0, 0.85); display: flex; justify-content: center;
+            align-items: center; z-index: 50; opacity: 0; pointer-events: none;
+            transition: opacity 0.4s ease;
+        }
+        .help-overlay.open { opacity: 1; pointer-events: auto; }
+        .help-content {
+            background: var(--card-bg); padding: 40px; border-radius: 20px;
+            max-width: 500px; text-align: left; transform: translateY(50px);
+            opacity: 0; transition: transform 0.4s ease, opacity 0.4s ease;
+            position: relative; margin: 20px;
+        }
+        .help-overlay.open .help-content { transform: translateY(0); opacity: 1; }
+        #closeHelp {
+            position: absolute; top: 10px; right: 10px; background: none;
+            border: none; color: var(--button-color); font-size: 1.5em; cursor: pointer;
+        }
+
+    </style>
+</head>
+<body>
+
+    <button id="helpButton">?</button>
+    <button id="toggleScoreboard">Scores anzeigen</button>
+
+    <div class="main-content">
+        <div id="timerDisplay">0.00s</div>
+        <div class="ball" id="flyingBall"></div>
+        <button id="wastTimeButton">
+            Wast Time
+        </button>
+    </div>
+
+    <div class="scoreboard-sidebar" id="scoreboardSidebar">
+        <h2>Highscores</h2>
+        <ul id="scoreList"></ul>
+    </div>
+
+    <div class="help-overlay" id="helpOverlay">
+        <div class="help-content">
+            <button id="closeHelp">✕</button>
+            <h3>Spielanleitung: Wast Time</h3>
+            <p><strong>Ziel:</strong> Halte den "Wast Time" Button so lange wie möglich gedrückt, um Zeit zu verschwenden!</p>
+            <ul>
+                <li><strong>Drücken & Halten:</strong> Startet den Timer und die Ball-Animation.</li>
+                <li><strong>Loslassen:</strong> Stoppt den Timer und speichert deine Zeit im Scoreboard.</li>
+                <li><strong>Scores:</strong> Das Scoreboard rechts (oder oben rechts auf Handy) zeigt deine Bestzeiten an.</li>
+            </ul>
+        </div>
+    </div>
+
+
+    <script>
+        // JavaScript Code hier
+        const button = document.getElementById('wastTimeButton');
+        const timerDisplay = document.getElementById('timerDisplay');
+        const flyingBall = document.getElementById('flyingBall');
+        const scoreboardSidebar = document.getElementById('scoreboardSidebar');
+        const toggleScoreboardBtn = document.getElementById('toggleScoreboard');
+        const scoreList = document.getElementById('scoreList');
+        const helpButton = document.getElementById('helpButton');
+        const helpOverlay = document.getElementById('helpOverlay');
+        const closeHelpBtn = document.getElementById('closeHelp');
+        const rootStyle = document.documentElement.style;
+
+        let timerInterval = null;
+        let startTime = 0;
+        let isPressing = false;
+        let scores = [];
+
+        function updateBallPosition() {
+            const rect = button.getBoundingClientRect();
+            const centerX = rect.left + rect.width / 2;
+            const centerY = rect.top + rect.height / 2;
+            // Abstand von 40px zum Button beibehalten
+            const orbitRadius = (rect.width / 2) + 40; 
+
+            rootStyle.setProperty('--button-center-x', `${centerX}px`);
+            rootStyle.setProperty('--button-center-y', `${centerY}px`);
+            // Setzt den dynamischen Radius für die CSS-Animation
+            rootStyle.setProperty('--orbit-radius', `${orbitRadius}px`);
+        }
+
+        window.addEventListener('resize', updateBallPosition);
+        updateBallPosition(); // Initialer Aufruf
+
+        button.addEventListener('mousedown', handleButtonAction);
+        window.addEventListener('mouseup', handleButtonRelease);
+        button.addEventListener('touchstart', handleButtonAction);
+        window.addEventListener('touchend', handleButtonRelease);
+        
+        scoreboardSidebar.addEventListener('mousedown', (e) => e.stopPropagation());
+        scoreboardSidebar.addEventListener('touchstart', (e) => e.stopPropagation());
+
+
+        function handleButtonAction(event) {
+            if (scoreboardSidebar.classList.contains('open')) {
+                closeScoreboard();
+                setTimeout(startTimer, 500); 
+            } else if (!isPressing) {
+                startTimer();
+            }
+        }
+
+        function startTimer() {
+            isPressing = true;
+            startTime = Date.now();
+            timerDisplay.classList.add('active');
+            flyingBall.classList.add('animate');
+            updateBallPosition(); // Position vor Start der Animation aktualisieren 
+
+            timerInterval = setInterval(() => {
+                const elapsedTime = (Date.now() - startTime) / 1000;
+                timerDisplay.textContent = `${elapsedTime.toFixed(2)}s`;
+            }, 10);
+        }
+
+        function handleButtonRelease(event) {
+            if (!isPressing) return;
+            stopTimer();
+        }
+
+        function stopTimer() {
+            isPressing = false;
+            clearInterval(timerInterval);
+            timerInterval = null;
+
+            const elapsedTime = (Date.now() - startTime) / 1000;
+            saveScore(elapsedTime.toFixed(2));
+            
+            timerDisplay.classList.remove('active');
+            flyingBall.classList.remove('animate');
+        }
+
+        function saveScore(score) {
+            scores.push(score);
+            scores.sort((a, b) => parseFloat(b) - parseFloat(a));
+            updateScoreboard();
+        }
+
+        function updateScoreboard() {
+            scoreList.innerHTML = '';
+            scores.forEach(score => {
+                const li = document.createElement('li');
+                li.innerHTML = `<span>${score}s</span>`;
+                scoreList.appendChild(li);
+            });
+        }
+
+        toggleScoreboardBtn.addEventListener('click', () => {
+            if (scoreboardSidebar.classList.contains('open')) {
+                closeScoreboard();
+            } else {
+                openScoreboard();
+            }
+        });
+
+        function openScoreboard() {
+            if (helpOverlay.classList.contains('open')) {
+                closeHelp();
+            }
+            scoreboardSidebar.classList.add('open');
+            toggleScoreboardBtn.textContent = 'Scores ausblenden';
+        }
+
+        function closeScoreboard() {
+            scoreboardSidebar.classList.remove('open');
+            toggleScoreboardBtn.textContent = 'Scores anzeigen';
+        }
+
+        helpButton.addEventListener('click', openHelp);
+        closeHelpBtn.addEventListener('click', closeHelp);
+        helpOverlay.addEventListener('click', closeHelp); 
+
+        function openHelp() {
+            if (scoreboardSidebar.classList.contains('open')) {
+                closeScoreboard();
+            }
+            helpOverlay.classList.add('open');
+        }
+
+        function closeHelp() {
+            helpOverlay.classList.remove('open');
+        }
+
+        updateScoreboard();
+
+    </script>
+</body>
+</html>
